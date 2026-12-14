@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blockmates Lite</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111916;color:#e8efe7;font:16px system-ui}main{margin:9vh auto;padding:24px;max-width:680px}header,section,form{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{color:#b4dfaa;font-weight:700}h1{font-size:52px;letter-spacing:-2px;margin:40px 0 20px}section,form{border-top:1px solid #39453d;padding:24px 0}label,small,dt{color:#afbeb6;font-size:14px}label{flex:1}input,button{font:inherit;padding:12px 16px;border-radius:8px;border:1px solid #526358;background:#202d26;color:inherit}input{display:block;width:100%;margin-top:6px}button{cursor:pointer;font-weight:650}button.primary,button[aria-pressed=true]{background:#bbed96;color:#142219}button:disabled{opacity:.45;cursor:default}form{align-items:end}small{display:block;margin-top:5px}dl{display:grid;grid-template-columns:110px 1fr;gap:16px;margin:0;padding:22px;background:#1b2721;border-radius:12px}dd{margin:0;overflow-wrap:anywhere}#error,#notice{color:#ffc0a2}
+</style>
+<main>
+<header>Blockmates Lite <span id="connection">Connecting…</span></header>
+<h1>Alex</h1>
+<form><label>Your Minecraft name<input id="owner" value="lol" required pattern="[a-zA-Z0-9_]{1,16}"></label>
+<label>LAN port<input id="port" type="number" required min="1" max="65535" placeholder="55916"></label>
+<button class="primary" id="join">Join world</button><button type="button" id="stop">Stop</button></form>
+<section><div><strong>Autonomous</strong><small id="hint">Waiting for your chat requests</small></div><button id="mode" aria-pressed="false">Off</button></section>
+<dl><dt>Goal</dt><dd id="goal"></dd><dt>Action</dt><dd id="action"></dd><dt>Last issue</dt><dd id="error"></dd></dl>
+<p id="notice" role="status"></p></main>
+<script>
+const el=id=>document.getElementById(id)
+async function update(path='/state',data){
+  try {
+    const response=await fetch(path,data && {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+    if(!response.ok) throw Error(await response.text())
+    const state=await response.json()
+    for(const key of ['connection','goal','action','error']) el(key).textContent=state[key] || '—'
+    el('join').disabled=state.connection!=='Offline'
+    el('stop').disabled=state.connection==='Offline'
+    el('mode').textContent=state.auto?'On':'Off'
+    el('mode').setAttribute('aria-pressed',state.auto)
+    el('hint').textContent=state.auto?'Survival goal · Craft a stone pickaxe':'Follow your requests in game chat'
+    if(data) el('notice').textContent=''
+  } catch(err){el('notice').textContent=err.message}
+}
+document.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  update('/join',{owner:el('owner').value,port:Number(el('port').value)})
+}
+el('mode').onclick=()=>update('/mode',{auto:el('mode').textContent==='Off'})
+el('stop').onclick=()=>update('/stop',{})
+update()
+setInterval(()=>update(),1200)
+</script></html>

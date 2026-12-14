@@ -1,0 +1,8 @@
+{
+  "name": "blockmates-lite",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "mineflayer": "^4.33.0", "mineflayer-pathfinder": "^2.4.5", "vec3": "^0.1.10" }
+}
