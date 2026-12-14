@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alex · Blockmates Lite</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101713;color:#eff4ec;font:15px/1.5 system-ui}main{width:min(1120px,94%);margin:24px auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:10px 0 22px;font-size:18px;font-weight:700}small,time,.hint{font:13px/1.6 monospace;color:#adc0b5}section{background:#1b2520;border:1px solid #34443a;border-radius:16px;padding:22px;margin-bottom:16px}h1{font-size:clamp(26px,4vw,44px);letter-spacing:-.04em;line-height:1.15;margin:8px 0}h2{font-size:17px;margin:0 0 14px}#hero{background:linear-gradient(125deg,#24482e,#1b3326);border-color:#42664a}#hero small,.award,#status{color:#bcf2a0}#action{font-size:17px;margin-bottom:16px}.warn,#warning{color:#ffd399}.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}#gear,#items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}.tile{background:#111c16;padding:9px 11px;border-radius:7px;text-transform:capitalize;display:flex;justify-content:space-between;gap:6px}.tile b{color:#c4ecab}.entry{display:grid;grid-template-columns:74px 1fr;border-top:1px solid #34443a;padding:9px 0;overflow-wrap:anywhere}#feed{max-height:460px;overflow:auto}#feed .entry{font-size:14px}#vitals{margin:14px 0;font-size:16px}#gear{margin-bottom:22px}#where{color:#c3dfca}button{background:transparent;border:1px solid #5c7963;color:#d0ead3;padding:6px 12px;border-radius:8px;cursor:pointer}#hero div{overflow-wrap:anywhere}@media(max-width:760px){.grid{display:block}section{padding:16px}}
+</style>
+<main>
+<header>Blockmates Lite <small id="status">Reading Alex's log…</small></header>
+<section id="hero"><small>Alex / Last reported objective</small><h1 id="goal">Waiting for Alex</h1><div id="action"></div>
+<div class="row"><small id="progress"></small><span id="warning"></span></div></section>
+<div class="grid"><div>
+<section><h2>Player snapshot</h2><div class="hint" id="saved"></div><div id="where"></div><div id="vitals" class="row"></div>
+<h2>Equipped</h2><div id="gear"></div><h2 id="capacity">Inventory</h2><div id="items"></div></section></div>
+<div><section><h2>Advancements</h2><div id="awards"></div></section>
+<section><div class="row"><h2>Activity</h2><button id="pause">Pause feed</button></div><p class="hint" id="filter"></p><div id="feed"></div></section></div></div>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+function age(t){
+  const seconds=Math.max(0,Math.floor((Date.now()-t)/1000))
+  return seconds<60?seconds+'s':Math.floor(seconds/60)+'m '+seconds%60+'s'
+}
+function node(tag,text,style=''){
+  const n=document.createElement(tag)
+  n.className=style
+  n.textContent=text
+  return n
+}
+function list(id,rows){
+  el(id).replaceChildren(...rows.map(r=>{
+    const line=node('div','','entry '+r.kind)
+    line.append(node('time',r.time),node('span',r.text))
+    return line
+  }))
+  if(!rows.length) el(id).textContent='No entries yet'
+}
+function tiles(id,items){
+  el(id).replaceChildren(...items.map(i=>{
+    const tile=node('div',i.name,'tile')
+    if(i.count>1) tile.append(node('b',i.count))
+    return tile
+  }))
+}
+let paused=false
+el('pause').onclick=()=>{
+  paused=!paused
+  el('pause').textContent=paused?'Resume feed':'Pause feed'
+}
+async function refresh(){
+  try{
+    const {state:s,player:p,logError}=await (await fetch('/state')).json()
+    el('status').textContent=logError?'Log unavailable':!s.connected?'No active session reported':'Log updated '+age(s.updated)+' ago'
+    el('goal').textContent=s.tasks[0] || 'No task reported'
+    el('action').textContent=[...new Set([s.tasks[1],...s.tasks.slice(2).slice(-2)])].filter(Boolean).join(' → ')
+    el('progress').textContent=s.progress?'Last advancement '+age(s.progress)+' ago':'Waiting for first advancement'
+    el('warning').textContent=[p?.inventory.length===36?'Inventory full at last save':'',s.retries>=3?s.retries+' exploration failures since last advancement or join':''].filter(Boolean).join(' · ')
+    el('filter').textContent=s.refreshes+' routine inventory refreshes hidden'
+    list('awards',s.awards)
+    if(!paused) list('feed',s.history)
+    el('saved').textContent=p?p.world+' · Saved '+new Date(p.saved).toLocaleTimeString()+' · '+age(p.saved)+' ago':'Waiting for Alex’s player save'
+    el('where').textContent=p?p.dimension+' · XYZ '+p.coords.join(' / '):''
+    el('vitals').replaceChildren(...(p?[node('strong','Health  '+p.health.toFixed(1)+' / 20'),node('strong','Hunger  '+p.hunger+' / 20')]:[]))
+    el('capacity').textContent=p?'Inventory · '+p.inventory.length+' / 36 slots':'Inventory'
+    tiles('gear',p?.equipment || [])
+    tiles('items',p?.inventory || [])
+  }catch{el('status').textContent='Monitor disconnected · retrying'}
+  setTimeout(refresh,2000)
+}
+refresh()
+</script></html>

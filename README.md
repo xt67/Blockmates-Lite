@@ -18,3 +18,9 @@ Run `.\Setup-Alex.ps1 -Owner lol` from PowerShell once, substituting your player
 4. Run `@gamer` in the bot window for autonomous progression and `@stop` to interrupt. Check for real inventory progress and responsive cancellation.
 
 This trial uses AltoClef's own commands. The dashboard currently controls the separate Mineflayer implementation. Upstream [release](https://github.com/gaucho-matrero/altoclef/releases/tag/v0.4.1) and [commands](https://github.com/gaucho-matrero/altoclef/blob/main/usage.md).
+
+## Read-only AltoClef monitor
+
+Double-click Monitor.cmd and open http://127.0.0.1:3021. Keep the window open. This is independent of Play.cmd and never joins Minecraft. The log supplies task events, activity and advancements. Repeated inventory messages are counted and hidden. Time since advancement is a milestone timer. Exploration failures are cumulative since the latest advancement or join.
+
+Player stats come from the host autosave for offline Alex in New World. They can lag several minutes. For another save set BLOCKMATES_WORLD to the full save directory before launch. The dashboard reads the configured world even if Alex joins another server. Check the world and snapshot timestamp.
